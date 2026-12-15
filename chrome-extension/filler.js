@@ -185,7 +185,8 @@
           await fillOptions(card, item.options);
         }
         if (item.max) warnings.push(`'${item.title.slice(0, 20)}…'의 최대 ${item.max}개 제한은 구글 폼 '응답 검증'에서 직접 설정해 주세요.`);
-        if (required && item.type !== "paragraph") await setRequired(card);
+        const wantRequired = item.required !== undefined ? item.required : required;
+        if (wantRequired && item.type !== "paragraph") await setRequired(card);
         await sleep(FLUSH); // 이 질문이 저장된 뒤에 다음 항목을 만듭니다.
       }
 

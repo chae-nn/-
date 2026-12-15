@@ -44,25 +44,46 @@ async function checkTab() {
   updateGo();
 }
 
-// 2단계: 파일 읽기 → 미리보기
+// 2단계: 파일 읽기 → 미리보기 (엑셀 .xlsx 또는 마크다운 .md)
 async function loadFile(file) {
   if (!file) return;
-  const text = await file.text();
-  survey = parseSurveyMd(text);
+  let parsed;
+  let isExcel = false;
+  try {
+    if (/\.xlsx$/i.test(file.name)) {
+      isExcel = true;
+      const rows = await SurveyXlsx.readXlsxRows(await file.arrayBuffer());
+      parsed = SurveyXlsx.rowsToSurvey(rows);
+    } else if (/\.xls$/i.test(file.name)) {
+      throw new Error("옛 형식(.xls)은 읽을 수 없어요. 엑셀에서 '다른 이름으로 저장'으로 .xlsx 로 저장해 주세요.");
+    } else {
+      parsed = parseSurveyMd(await file.text());
+    }
+  } catch (err) {
+    survey = null;
+    $("preview").hidden = true;
+    showMsg("파일을 읽지 못했어요: " + err.message, true);
+    updateGo();
+    return;
+  }
+  survey = parsed;
   const qs = survey.items.filter((i) => i.kind === "question");
   const secs = survey.items.filter((i) => i.kind === "section");
 
   $("drop").classList.add("loaded");
-  $("fileLabel").innerHTML = "✓ " + escapeHtml(file.name) + "<br><small>다른 파일을 고르려면 다시 누르세요</small>";
+  $("fileLabel").innerHTML = "✓ " + escapeHtml(file.name) + "<br><small>다른 파일을 올리려면 다시 누르세요</small>";
+  $("requiredRow").hidden = isExcel;
+  $("srcNote").hidden = !isExcel;
 
   if (qs.length === 0) {
     $("preview").hidden = true;
     survey = null;
-    showMsg("질문을 찾지 못했어요. 질문은 **Q1. 질문 문장** 처럼 굵게 쓰고, 선택지는 - 로 시작해야 해요.", true);
+    showMsg(isExcel ? "질문을 찾지 못했어요. 5행부터 '구분'에 '질문'을 적고 '내용'을 채웠는지 확인해 주세요." : "질문을 찾지 못했어요. 질문은 **Q1. 질문 문장** 처럼 굵게 쓰고, 선택지는 - 로 시작해야 해요.", true);
     updateGo();
     return;
   }
-  $("msg").hidden = true;
+  if (survey.warnings && survey.warnings.length) showMsg("확인해 주세요:\n" + survey.warnings.join("\n"), true);
+  else $("msg").hidden = true;
 
   $("summary").innerHTML =
     escapeHtml(survey.title || "(제목 없음)") +
@@ -86,6 +107,21 @@ async function loadFile(file) {
   $("preview").hidden = false;
   updateGo();
 }
+
+// 엑셀 양식 내려받기
+$("dl").addEventListener("click", () => {
+  const blob = new Blob([SurveyXlsx.makeTemplateXlsx()], {
+    type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "설문지_양식.xlsx";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  showMsg("'설문지_양식.xlsx'를 내려받았어요. 예시를 고쳐 쓴 뒤 아래에 올려 주세요.");
+});
 
 function escapeHtml(s) {
   return String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -128,5 +164,9 @@ $("openTab").addEventListener("click", (e) => {
   e.preventDefault();
   if (hasChrome) chrome.tabs.create({ url: chrome.runtime.getURL("popup.html") });
 });
+
+if (hasChrome && chrome.runtime && chrome.runtime.getManifest) {
+  $("ver").textContent = "설문지 → 구글 폼 자동 입력 v" + chrome.runtime.getManifest().version;
+}
 
 checkTab();
