@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>설문지 MD → 구글 폼</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+<header>
+  <h1>🍊 설문지 MD → 구글 폼</h1>
+  <p>마크다운 파일을 고르면 열려 있는 구글 폼에 자동으로 입력해요.</p>
+</header>
+
+<main>
+  <section class="step">
+    <div class="num">1</div>
+    <div class="body">
+      <b>구글 폼 편집 화면 열기</b>
+      <div class="status" id="tabStatus">확인 중...</div>
+    </div>
+  </section>
+
+  <section class="step">
+    <div class="num">2</div>
+    <div class="body">
+      <b>설문지 .md 파일 고르기</b>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain" hidden>
+        <span id="fileLabel">여기를 눌러 파일 선택<br><small>또는 파일을 끌어다 놓기</small></span>
+      </label>
+    </div>
+  </section>
+
+  <section class="preview" id="preview" hidden>
+    <div class="summary" id="summary"></div>
+    <ol id="list"></ol>
+    <label class="check"><input type="checkbox" id="required" checked> 모든 질문을 필수로 (주관식 제외)</label>
+    <p class="warn" id="warn" hidden></p>
+  </section>
+
+  <section class="step last">
+    <div class="num">3</div>
+    <div class="body">
+      <button id="go" type="button" disabled>구글 폼에 넣기</button>
+      <p class="note">입력하는 동안(약 30초~1분) 구글 폼 탭을 그대로 두세요. 다른 탭으로 옮기면 느려지거나 멈출 수 있어요.</p>
+    </div>
+  </section>
+
+  <p class="msg" id="msg" hidden></p>
+  <p class="tip">파일을 고를 때 이 창이 닫히면 <a href="#" id="openTab">탭으로 열어서</a> 사용해 보세요.</p>
+</main>
+
+<script src="parser.js"></script>
+<script src="popup.js"></script>
+</body>
+</html>
